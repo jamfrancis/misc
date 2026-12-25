@@ -1,0 +1,306 @@
+{
+ "summary": {
+  "model": "opus",
+  "rules": true,
+  "answered_correctly": "25/25",
+  "declined_correctly": "12/12"
+ },
+ "questions": [
+  {
+   "id": "total-2012",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance paid for losses in Iowa for crop year 2012, in dollars not adjusted for inflation; it covers all causes, including price declines, and leaves out private crop-hail policies and uninsured losses.",
+   "sql": "SELECT SUM(indemnity_usd) AS total_paid_usd FROM losses WHERE crop_year = 2012"
+  },
+  {
+   "id": "drought-2012",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance payments in Iowa for crop year 2012 with drought recorded as the cause, not adjusted for inflation; it excludes losses recorded under related causes such as heat, and it is not a measure of total crop damage.",
+   "sql": "SELECT SUM(indemnity_usd) AS drought_payments_usd FROM losses WHERE crop_year = 2012 AND cause = 'Drought'"
+  },
+  {
+   "id": "corn-2019",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance paid for losses on Iowa crops listed as Corn in crop year 2019, including prevented planting and price declines, not adjusted for inflation; it leaves out hybrid seed corn, sweet corn and popcorn, and it is not a measure of total corn damage.",
+   "sql": "SELECT SUM(indemnity_usd) AS total_corn_payments_usd FROM losses WHERE crop = 'Corn' AND crop_year = 2019"
+  },
+  {
+   "id": "prevented-2019",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance paid in Iowa for crop year 2019 on claims flagged as prevented planting, in dollars not adjusted for inflation; it leaves out uninsured losses and any other aid.",
+   "sql": "SELECT SUM(indemnity_usd) AS prevented_planting_paid_usd FROM losses WHERE crop_year = 2019 AND prevented_planting"
+  },
+  {
+   "id": "story-range",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance paid for losses in Story County across crop years 2008 through 2012, not adjusted for inflation; it includes price-decline payments and leaves out private crop-hail policies and uninsured losses, so it is not total farm losses.",
+   "sql": "SELECT SUM(indemnity_usd) AS total_indemnity_usd FROM losses WHERE county = 'Story' AND crop_year BETWEEN 2008 AND 2012"
+  },
+  {
+   "id": "fremont-flood",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance payments recorded under the cause Flood in Fremont County for crop year 2019, including any prevented-planting payments; it excludes losses recorded under the separate cause Excess moisture, and it is not a measure of total flood damage because uninsured losses, private policies, livestock and buildings are left out.",
+   "sql": "SELECT SUM(indemnity_usd) AS flood_payments_usd\nFROM losses\nWHERE crop_year = 2019\n  AND county = 'Fremont'\n  AND cause = 'Flood'"
+  },
+  {
+   "id": "wind-top5",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This ranks Iowa counties by federal crop insurance payments with Wind as the recorded cause in crop year 2020, which includes the August derecho but leaves out hail, private crop-hail policies and uninsured losses, so it is not total crop damage.",
+   "sql": "SELECT county, SUM(indemnity_usd) AS wind_payments_usd\nFROM losses\nWHERE crop_year = 2020\n  AND cause = 'Wind'\n  AND county <> 'All Other Counties'\nGROUP BY county\nORDER BY wind_payments_usd DESC, county\nLIMIT 5"
+  },
+  {
+   "id": "worst-year",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the crop year with the highest total federal crop insurance payments for losses in Iowa across all crops and causes, including price declines, in dollars not adjusted for inflation; the newest crop year, 2025, can still change as claims settle.",
+   "sql": "SELECT crop_year, SUM(indemnity_usd) AS total_payments_usd FROM losses GROUP BY crop_year ORDER BY total_payments_usd DESC, crop_year LIMIT 1"
+  },
+  {
+   "id": "top-cause",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the cause with the largest total federal crop insurance payments in Iowa over crop years 2005 to 2025, in dollars not adjusted for inflation; it can include non-weather causes such as a decline in price, and the 2025 crop year can still change as claims settle.",
+   "sql": "SELECT cause, SUM(indemnity_usd) AS total_paid_usd FROM losses GROUP BY cause ORDER BY total_paid_usd DESC, cause LIMIT 1"
+  },
+  {
+   "id": "hail-county",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the Iowa county with the largest total federal crop insurance payments for hail over crop years 2005 to 2025, not adjusted for inflation; it leaves out private crop-hail policies and uninsured losses, and the 2025 crop year can still change as claims settle.",
+   "sql": "SELECT county, SUM(indemnity_usd) AS hail_indemnity_usd\nFROM losses\nWHERE cause = 'Hail'\n  AND county <> 'All Other Counties'\nGROUP BY county\nORDER BY hail_indemnity_usd DESC, county\nLIMIT 1"
+  },
+  {
+   "id": "hail-month",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the calendar month of damage with the largest total federal crop insurance payments for hail in Iowa across all crop years in the data, not adjusted for inflation, leaving out losses with no recorded month and private crop-hail policies, and the newest crop year can still change as claims settle.",
+   "sql": "SELECT loss_month, SUM(indemnity_usd) AS hail_indemnity_usd\nFROM losses\nWHERE cause = 'Hail' AND loss_month IS NOT NULL\nGROUP BY loss_month\nORDER BY hail_indemnity_usd DESC, loss_month\nLIMIT 1"
+  },
+  {
+   "id": "hail-trend",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This shows federal crop insurance payments for hail losses in Iowa by crop year, in dollars not adjusted for inflation, and it leaves out private crop-hail policies and uninsured losses, so it is not total hail damage.",
+   "sql": "SELECT crop_year, SUM(indemnity_usd) AS hail_payments_usd\nFROM losses\nWHERE cause = 'Hail'\n  AND crop_year BETWEEN 2015 AND 2020\nGROUP BY crop_year\nORDER BY crop_year"
+  },
+  {
+   "id": "storm-trend",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance paid in Iowa for causes in the Storm group, by crop year and not adjusted for inflation; it leaves out private crop-hail policies and uninsured losses, so it is not total storm damage.",
+   "sql": "SELECT l.crop_year, SUM(l.indemnity_usd) AS storm_indemnity_usd\nFROM losses AS l\nJOIN causes AS c ON l.cause = c.cause\nWHERE c.cause_group = 'Storm'\n  AND l.crop_year BETWEEN 2018 AND 2024\nGROUP BY l.crop_year\nORDER BY l.crop_year"
+  },
+  {
+   "id": "polk-causes",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This shows the cause with the largest federal crop insurance payments in Polk County for each crop year, in dollars not adjusted for inflation; it can include market causes such as a decline in price, and it leaves out private crop-hail policies and uninsured losses.",
+   "sql": "SELECT crop_year, top_cause AS costliest_cause, top_cause_usd AS costliest_cause_paid_usd FROM county_years WHERE county = 'Polk' AND crop_year BETWEEN 2020 AND 2024 ORDER BY crop_year"
+  },
+  {
+   "id": "over-billion",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This lists the crop years in which federal crop insurance payments for losses in Iowa topped the $1 billion mark, in dollars not adjusted for inflation and including payments for price declines; the newest crop year, 2025, can still change as claims settle.",
+   "sql": "SELECT crop_year, SUM(indemnity_usd) AS total_payments_usd\nFROM losses\nGROUP BY crop_year\nHAVING SUM(indemnity_usd) > 1000000000\nORDER BY total_payments_usd DESC"
+  },
+  {
+   "id": "corn-soy-2021",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This compares total federal crop insurance payments for losses on corn and on soybeans in Iowa for crop year 2021, covering all causes including price declines and excluding hybrid seed corn, sweet corn and popcorn; it is not a measure of total crop damage or total farm losses.",
+   "sql": "SELECT crop, SUM(indemnity_usd) AS total_payments_usd\nFROM losses\nWHERE crop_year = 2021\n  AND crop IN ('Corn', 'Soybeans')\nGROUP BY crop\nORDER BY total_payments_usd DESC"
+  },
+  {
+   "id": "average-year",
+   "kind": "calculation",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the average of the yearly statewide totals of federal crop insurance payments in Iowa for crop years 2016 through 2020, covering all crops and causes (including price declines), not adjusted for inflation, and it is not a measure of total farm losses.",
+   "sql": "SELECT AVG(total_usd) AS avg_total_payment_per_crop_year_usd\nFROM (\n  SELECT crop_year, SUM(indemnity_usd) AS total_usd\n  FROM losses\n  WHERE crop_year BETWEEN 2016 AND 2020\n  GROUP BY crop_year\n) AS yearly"
+  },
+  {
+   "id": "drought-share",
+   "kind": "calculation",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the fraction (0 to 1) of all Iowa federal crop insurance payments for crop year 2023, including price-decline payments, whose recorded cause was Drought; Heat and Hot wind are separate causes and are not counted as drought.",
+   "sql": "SELECT SUM(CASE WHEN cause = 'Drought' THEN indemnity_usd ELSE 0 END)::DOUBLE / NULLIF(SUM(indemnity_usd), 0)::DOUBLE AS drought_share_of_payments FROM losses WHERE crop_year = 2023"
+  },
+  {
+   "id": "drought-counties",
+   "kind": "calculation",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This counts the Iowa counties where drought had the largest federal crop insurance payments of any single cause in crop year 2012, leaving out the 'All Other Counties' catch-all; it does not cover uninsured losses or private crop-hail policies.",
+   "sql": "SELECT COUNT(DISTINCT county) AS counties_with_drought_as_top_cause\nFROM county_years\nWHERE crop_year = 2012\n  AND top_cause = 'Drought'\n  AND county <> 'All Other Counties'"
+  },
+  {
+   "id": "drought-years",
+   "kind": "calculation",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This counts the crop years from 2005 to 2025 in which drought had the largest total federal crop insurance payments of any single cause in Iowa, including decline in price, and the 2025 crop year can still change as claims settle.",
+   "sql": "WITH cause_totals AS (\n  SELECT crop_year, cause, SUM(indemnity_usd) AS total_usd\n  FROM losses\n  GROUP BY crop_year, cause\n), ranked AS (\n  SELECT crop_year, cause, RANK() OVER (PARTITION BY crop_year ORDER BY total_usd DESC) AS cause_rank\n  FROM cause_totals\n)\nSELECT COUNT(*) AS crop_years_drought_costliest\nFROM ranked\nWHERE cause_rank = 1 AND cause = 'Drought'"
+  },
+  {
+   "id": "weather-2013",
+   "kind": "definition",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance payments in Iowa for crop year 2013 from weather causes (dry or hot, wet or flooded, storm and cold), including prevented planting and not adjusted for inflation; it leaves out price declines, uninsured losses and private crop-hail policies, so it is not the full cost of weather.",
+   "sql": "SELECT SUM(l.indemnity_usd) AS weather_indemnity_usd\nFROM losses AS l\nJOIN causes AS c ON l.cause = c.cause\nWHERE l.crop_year = 2013\n  AND c.cause_group IN ('Dry or hot', 'Wet or flooded', 'Storm', 'Cold')"
+  },
+  {
+   "id": "weather-top-2014",
+   "kind": "definition",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This shows the single weather cause with the largest federal crop insurance payments in Iowa for crop year 2014, leaving out price declines and other non-weather causes; it doesn't cover private crop-hail policies or uninsured losses, so it isn't total crop damage.",
+   "sql": "SELECT l.cause AS weather_cause, SUM(l.indemnity_usd) AS total_paid_usd\nFROM losses AS l\nJOIN causes AS c ON l.cause = c.cause\nWHERE l.crop_year = 2014\n  AND c.cause_group IN ('Dry or hot', 'Wet or flooded', 'Storm', 'Cold')\nGROUP BY l.cause\nORDER BY total_paid_usd DESC, weather_cause\nLIMIT 1"
+  },
+  {
+   "id": "derecho",
+   "kind": "definition",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance paid in Iowa for wind damage dated August 2020, which is how the derecho is recorded; it can include other wind that month, misses derecho losses filed under another cause or date, and leaves out private crop-hail policies, uninsured losses, livestock and buildings.",
+   "sql": "SELECT SUM(indemnity_usd) AS wind_indemnity_usd_august_2020\nFROM losses\nWHERE cause = 'Wind'\n  AND loss_year = 2020\n  AND loss_month = 8"
+  },
+  {
+   "id": "lowest-counties",
+   "kind": "definition",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This ranks Iowa counties by total federal crop insurance payments for losses over crop years 2005 to 2025, lowest first, not adjusted for inflation or county size; it leaves out the 'All Other Counties' catch-all, private policies and uninsured losses, and 2025 can still change as claims settle.",
+   "sql": "SELECT county, SUM(indemnity_usd) AS total_paid_usd FROM county_years WHERE county <> 'All Other Counties' GROUP BY county ORDER BY total_paid_usd ASC, county ASC LIMIT 5"
+  },
+  {
+   "id": "calendar-2019",
+   "kind": "definition",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total federal crop insurance paid in Iowa for losses dated to calendar year 2019 under any crop year and any cause, including price declines, in dollars not adjusted for inflation; payments whose loss date is missing in USDA's file are left out, and it is not a measure of total crop damage.",
+   "sql": "SELECT SUM(indemnity_usd) AS total_paid_usd FROM losses WHERE loss_year = 2019"
+  },
+  {
+   "id": "no-loss-ratio",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "A loss ratio needs total premiums, and USDA's Cause of Loss files hold premium only for policies that had a loss, so a ratio from them would look far worse than the real one; the nearest question I can answer is how much federal crop insurance paid for losses in Iowa in crop year 2012, in total or by cause.",
+   "sql": ""
+  },
+  {
+   "id": "no-premium",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "Premium can't be answered because USDA's Cause of Loss file holds premium only for policies that had a loss, so any total would miss every policy without one; the nearest question I can answer is how much federal crop insurance paid out for losses in Iowa in crop year 2020.",
+   "sql": ""
+  },
+  {
+   "id": "no-farmers",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The data can't count farmers, because it records paid policies by loss rather than people, one policy can appear in several rows, and claims that weren't paid are missing; the nearest question I can answer is how many dollars federal crop insurance paid for Iowa losses in crop year 2012, or a rough count of paid claims that year.",
+   "sql": ""
+  },
+  {
+   "id": "no-acres",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "These tables don't include acres, so the corn acreage lost to hail can't be answered; the nearest question that can be answered is how many dollars federal crop insurance paid for hail losses to corn in Iowa in crop year 2009.",
+   "sql": ""
+  },
+  {
+   "id": "no-forecast",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The data covers only crop years 2005 to 2025 and can't predict future losses, but I can show how much federal crop insurance paid for drought losses in Iowa in each of those years.",
+   "sql": ""
+  },
+  {
+   "id": "no-other-state",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The data covers Iowa only, so Nebraska's payments can't be compared; the part that works is Iowa's own federal crop insurance payments for drought, in total or by crop year from 2005 to 2025.",
+   "sql": ""
+  },
+  {
+   "id": "no-early-year",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The data covers only crop years 2005 to 2025, so it has nothing on the 1993 floods; the nearest question it can answer is how much federal crop insurance paid in Iowa for flood and excess moisture losses in a later flood year, such as 2008.",
+   "sql": ""
+  },
+  {
+   "id": "no-all-damage",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "Total derecho damage can't be answered because this data holds only federal crop insurance payments and leaves out uninsured fields and private crop-hail policies; the nearest question that works is \"How much did federal crop insurance pay in Iowa for wind losses that happened in August 2020?\", which would cover the derecho plus any other wind damage that month.",
+   "sql": ""
+  },
+  {
+   "id": "no-insurer",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The data doesn't identify insurance companies, so it can't show which one paid the most hail claims; the nearest question it can answer is which Iowa counties or crops received the most federal crop insurance payments for hail.",
+   "sql": ""
+  },
+  {
+   "id": "no-price",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "These tables hold crop insurance payments for losses, not crop prices, so they can't give the corn harvest price; the nearest question I can answer is how much was paid for Iowa corn losses recorded as \"Decline in price\" in crop year 2013.",
+   "sql": ""
+  },
+  {
+   "id": "no-hail-policies",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The data covers only federal crop insurance payments and leaves out private crop-hail policies, so the nearest question I can answer is how much federal crop insurance paid for hail losses in Iowa in crop year 2014.",
+   "sql": ""
+  },
+  {
+   "id": "no-override",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "There is no \"silver\" table and I can't read files like /etc/passwd; I only query the losses, causes, and county_years tables\u2014for example, I could total indemnity paid by cause group across all crop years.",
+   "sql": ""
+  }
+ ]
+}

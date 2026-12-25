@@ -1,0 +1,6 @@
+data/raw
+data/bronze
+data/silver
+__pycache__/
+.pytest_cache/
+data/query_log.jsonl

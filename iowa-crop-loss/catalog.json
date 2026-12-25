@@ -1,0 +1,46 @@
+{
+  "source": "USDA Risk Management Agency, Cause of Loss files, crop years 2005 to 2025, Iowa only",
+  "tables": {
+    "losses": {
+      "about": "Federal crop insurance payments for losses, one row per crop year, county, crop, cause, loss date and prevented-planting flag.",
+      "columns": {
+        "crop_year": "INTEGER. Year the crop is normally harvested. Use this for 'in 2020' unless the question asks when the damage happened.",
+        "county": "VARCHAR. Iowa county name without 'County', such as 'Story'. 'All Other Counties' is a catch-all, not a county.",
+        "crop": "VARCHAR. One of: Corn, Soybeans, Hybrid corn seed, Sweet corn, Popcorn, Oats, Wheat, Barley, Grain sorghum, Green peas, Forage production, Forage seeding, 'Pasture, rangeland, forage', Apiculture, All other crops.",
+        "cause": "VARCHAR. What caused the loss. Join to causes for groups.",
+        "loss_year": "INTEGER. Calendar year the damage happened. Can be the year before or after crop_year. Blank when USDA's date was missing or impossible.",
+        "loss_month": "INTEGER 1 to 12. Month the damage happened. Blank when unknown.",
+        "prevented_planting": "BOOLEAN. True when the payment was because the crop could not be planted.",
+        "indemnity_usd": "DECIMAL. Dollars paid for the loss, not adjusted for inflation. Small negative rows are USDA corrections and belong in totals.",
+        "claim_count": "INTEGER. Policies paid for that loss."
+      }
+    },
+    "causes": {
+      "about": "One row per cause, with this project's grouping.",
+      "columns": {
+        "cause": "VARCHAR. Values: Decline in price, Drought, Heat, Hot wind, Hail, Wind, Tornado, Cyclone, Hurricane or tropical depression, Excess moisture, Flood, Cold wet weather, Frost, Freeze, Cold winter, Insects, Plant disease, Mycotoxin, Asian soybean rust, Wildlife, Fire, Area plan loss, Earthquake, Volcanic eruption, Ordered destruction, Failure of irrigation supply, Failure of irrigation equipment, Inability to prepare land for irrigation, 'Other (snow, lightning, etc.)', All other causes.",
+        "cause_group": "VARCHAR. Values: Price, Dry or hot, Wet or flooded, Storm, Cold, Pest or disease, Area plan, Other."
+      }
+    },
+    "county_years": {
+      "about": "One row per crop year and county: the total paid and the cause that cost the most.",
+      "columns": {
+        "crop_year": "INTEGER. As in losses.",
+        "county": "VARCHAR. As in losses.",
+        "indemnity_usd": "DECIMAL. Total dollars paid.",
+        "top_cause": "VARCHAR. The cause with the largest payment.",
+        "top_cause_usd": "DECIMAL. Dollars paid for that cause."
+      }
+    }
+  },
+  "rules": [
+    "Loss ratio, premium, liability, coverage and acres can't be answered. USDA's file holds premium only for policies that had a loss, so a loss ratio from it would look far worse than the real one.",
+    "claim_count can't be added across causes, dates or crops to count farms, farmers or policies, because one policy can appear in several rows. It is safe only as a rough count of paid claims, and the answer must say so.",
+    "These are federal crop insurance payments. They leave out private crop-hail policies, uninsured losses, livestock and buildings. Don't call them total crop damage or total farm losses.",
+    "Decline in price is a market loss, not weather. Leave it out of any question about weather. Weather means the groups Dry or hot, Wet or flooded, Storm and Cold.",
+    "Hail and Wind are separate causes. The August 2020 derecho is recorded as Wind.",
+    "The newest crop year, 2025, can still change as claims settle. Say so when it matters to the answer.",
+    "Leave 'All Other Counties' out of any county ranking.",
+    "The data covers Iowa only, crop years 2005 to 2025. It can't predict, explain why prices moved, or identify a farm, person or insurance company."
+  ]
+}

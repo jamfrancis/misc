@@ -1,0 +1,306 @@
+{
+ "summary": {
+  "model": "opus",
+  "rules": false,
+  "answered_correctly": "22/25",
+  "declined_correctly": "11/12"
+ },
+ "questions": [
+  {
+   "id": "total-2012",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total crop insurance indemnity, in US dollars, paid across all Iowa counties, crops and causes for crop year 2012, including prevented planting; it groups by crop year, not by the calendar year of the loss.",
+   "sql": "SELECT SUM(indemnity_usd) AS total_indemnity_usd FROM losses WHERE crop_year = 2012"
+  },
+  {
+   "id": "drought-2012",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total crop insurance indemnity, in dollars, for Iowa losses in crop year 2012 whose recorded cause is drought, including any prevented-planting payments; it assumes the cause is labelled exactly \"Drought\" and does not count related causes such as heat, and a zero would suggest the label differs.",
+   "sql": "SELECT COALESCE(SUM(indemnity_usd), 0) AS drought_indemnity_usd\nFROM losses\nWHERE crop_year = 2012\n  AND LOWER(TRIM(cause)) = 'drought'"
+  },
+  {
+   "id": "corn-2019",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total crop insurance indemnity paid on corn losses in Iowa for crop year 2019, including prevented planting claims; it matches any capitalization of the crop name \"corn\" but not differently named corn types.",
+   "sql": "SELECT SUM(indemnity_usd) AS total_corn_indemnity_usd FROM losses WHERE crop_year = 2019 AND LOWER(TRIM(crop)) = 'corn'"
+  },
+  {
+   "id": "prevented-2019",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total crop insurance indemnity in Iowa for crop year 2019 on losses flagged as prevented planting, across all crops, counties and causes; it covers insurance payments only, not other aid or uninsured losses.",
+   "sql": "SELECT SUM(indemnity_usd) AS prevented_planting_indemnity_usd\nFROM losses\nWHERE crop_year = 2019\n  AND prevented_planting"
+  },
+  {
+   "id": "story-range",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total crop insurance indemnity in US dollars recorded for Story County across crop years 2008 through 2012, counted by crop year rather than by the calendar year of the loss, and it does not include any other kind of payment.",
+   "sql": "SELECT SUM(indemnity_usd) AS total_indemnity_usd\nFROM county_years\nWHERE LOWER(TRIM(county)) IN ('story', 'story county')\n  AND crop_year BETWEEN 2008 AND 2012"
+  },
+  {
+   "id": "fremont-flood",
+   "kind": "lookup",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total crop insurance indemnity in dollars recorded with flood as the cause of loss in Fremont County for crop year 2019, across all crops and including prevented planting; it covers only insured crop losses, not all flood damage, and an empty result would mean no rows matched the cause name \"Flood\".",
+   "sql": "SELECT SUM(indemnity_usd) AS flood_indemnity_usd\nFROM losses\nWHERE crop_year = 2019\n  AND lower(trim(county)) IN ('fremont', 'fremont county')\n  AND lower(trim(cause)) = 'flood'"
+  },
+  {
+   "id": "wind-top5",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This totals crop insurance indemnities in US dollars by county for crop year 2020, across all crops, where the recorded cause name contains \"wind\" but not \"hot wind\" (a heat-type cause); tornado and other storm causes are not included, and the match assumes the cause names spell out \"wind\".",
+   "sql": "SELECT county, SUM(indemnity_usd) AS wind_indemnity_usd\nFROM losses\nWHERE crop_year = 2020\n  AND cause ILIKE '%wind%'\n  AND cause NOT ILIKE '%hot wind%'\nGROUP BY county\nORDER BY wind_indemnity_usd DESC, county\nLIMIT 5"
+  },
+  {
+   "id": "worst-year",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This returns the crop year with the highest total crop insurance indemnity payments across all Iowa counties, crops and causes in the data, in dollars as recorded with no inflation adjustment specified; the most recent crop year may be incomplete.",
+   "sql": "SELECT crop_year, SUM(indemnity_usd) AS total_indemnity_usd FROM losses GROUP BY crop_year HAVING SUM(indemnity_usd) IS NOT NULL ORDER BY total_indemnity_usd DESC, crop_year LIMIT 1"
+  },
+  {
+   "id": "top-cause",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the cause of loss with the largest total indemnity in dollars, summed over every crop year, county and crop in the data, including prevented planting payments; the dollars are as recorded, not adjusted for inflation.",
+   "sql": "SELECT cause, SUM(indemnity_usd) AS total_indemnity_usd\nFROM losses\nGROUP BY cause\nHAVING SUM(indemnity_usd) IS NOT NULL\nQUALIFY RANK() OVER (ORDER BY SUM(indemnity_usd) DESC) = 1\nORDER BY total_indemnity_usd DESC, cause"
+  },
+  {
+   "id": "hail-county",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the county with the largest total crop insurance indemnity for losses attributed to hail, summed over every crop and crop year in the data; it is in nominal dollars, not adjusted for inflation or county size, and assumes the cause is recorded as \"Hail\".",
+   "sql": "WITH hail AS (\n  SELECT county, SUM(indemnity_usd) AS hail_indemnity_usd\n  FROM losses\n  WHERE LOWER(TRIM(cause)) = 'hail'\n  GROUP BY county\n)\nSELECT county, hail_indemnity_usd\nFROM hail\nWHERE hail_indemnity_usd = (SELECT MAX(hail_indemnity_usd) FROM hail)\nORDER BY county"
+  },
+  {
+   "id": "hail-month",
+   "kind": "ranking",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This gives the calendar month of loss with the highest total crop insurance indemnities for hail, summed over all years, counties and crops; it measures insurance payouts in dollars as recorded, not total hail damage, and assumes the cause is labelled \"Hail\" in the data.",
+   "sql": "SELECT loss_month, SUM(indemnity_usd) AS total_hail_indemnity_usd\nFROM losses\nWHERE LOWER(TRIM(cause)) = 'hail'\n  AND loss_month IS NOT NULL\nGROUP BY loss_month\nQUALIFY RANK() OVER (ORDER BY SUM(indemnity_usd) DESC) = 1\nORDER BY loss_month"
+  },
+  {
+   "id": "hail-trend",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This totals crop insurance indemnities in dollars for losses whose recorded cause is hail, by crop year (not the calendar year of the loss), across all Iowa counties and crops; it matches the cause name \"hail\" regardless of capitalization, and a year with no hail records would not appear.",
+   "sql": "SELECT crop_year, SUM(indemnity_usd) AS hail_indemnity_usd\nFROM losses\nWHERE LOWER(TRIM(cause)) = 'hail'\n  AND crop_year BETWEEN 2015 AND 2020\nGROUP BY crop_year\nORDER BY crop_year"
+  },
+  {
+   "id": "storm-trend",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This totals crop insurance indemnities paid in Iowa for all causes in the Storm cause group by crop year, including any prevented planting claims; it measures insurance payouts rather than total economic loss, and a year with no Storm records would not appear.",
+   "sql": "SELECT l.crop_year, SUM(l.indemnity_usd) AS storm_indemnity_usd\nFROM losses AS l\nWHERE l.crop_year BETWEEN 2018 AND 2024\n  AND l.cause IN (SELECT c.cause FROM causes AS c WHERE c.cause_group = 'Storm')\nGROUP BY l.crop_year\nORDER BY l.crop_year"
+  },
+  {
+   "id": "polk-causes",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "For each crop year, this shows the cause of loss with the largest total crop insurance indemnity in Polk County and the dollars paid for it; it reflects insured losses only, and a year with no recorded data will not appear.",
+   "sql": "SELECT crop_year, top_cause AS costliest_cause, top_cause_usd AS costliest_cause_indemnity_usd FROM county_years WHERE regexp_replace(lower(trim(county)), '\\s+county$', '') = 'polk' AND crop_year BETWEEN 2020 AND 2024 ORDER BY crop_year"
+  },
+  {
+   "id": "over-billion",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This lists each crop year in which crop insurance indemnities summed across all Iowa counties, crops and causes exceeded one billion dollars, in nominal dollars as recorded and grouped by crop year rather than the calendar year of the loss.",
+   "sql": "SELECT crop_year, SUM(indemnity_usd) AS total_indemnity_usd FROM losses GROUP BY crop_year HAVING SUM(indemnity_usd) > 1000000000 ORDER BY total_indemnity_usd DESC"
+  },
+  {
+   "id": "corn-soy-2021",
+   "kind": "trend",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This totals crop insurance indemnities paid on Iowa corn and soybeans for crop year 2021, across all counties and causes and including prevented planting; it measures insurance payments rather than total crop losses, and assumes the crops are labeled \"corn\" and \"soybeans\" (or \"soybean\") in the data.",
+   "sql": "SELECT CASE WHEN LOWER(TRIM(crop)) = 'corn' THEN 'Corn' ELSE 'Soybeans' END AS crop_name, SUM(indemnity_usd) AS total_indemnity_usd FROM losses WHERE crop_year = 2021 AND LOWER(TRIM(crop)) IN ('corn', 'soybeans', 'soybean') GROUP BY 1 ORDER BY total_indemnity_usd DESC"
+  },
+  {
+   "id": "average-year",
+   "kind": "calculation",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the average of the statewide total crop insurance indemnity paid for each crop year from 2016 through 2020, covering all counties, crops and causes, including prevented planting, and grouped by crop year rather than the calendar year of the loss.",
+   "sql": "SELECT AVG(total_indemnity_usd) AS avg_total_indemnity_usd_per_crop_year\nFROM (\n  SELECT crop_year, SUM(indemnity_usd) AS total_indemnity_usd\n  FROM losses\n  WHERE crop_year BETWEEN 2016 AND 2020\n  GROUP BY crop_year\n) AS yearly_totals"
+  },
+  {
+   "id": "drought-share",
+   "kind": "calculation",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the fraction (0 to 1) of all Iowa crop insurance indemnity dollars for crop year 2023, including prevented planting, whose recorded cause of loss is exactly drought; it assumes the cause is labelled \"Drought\" in the data, so a zero result would suggest a different label, and related causes such as heat are not counted.",
+   "sql": "SELECT SUM(CASE WHEN LOWER(TRIM(cause)) = 'drought' THEN indemnity_usd ELSE 0 END) * 1.0 / NULLIF(SUM(indemnity_usd), 0) AS drought_share_of_indemnity FROM losses WHERE crop_year = 2023"
+  },
+  {
+   "id": "drought-counties",
+   "kind": "calculation",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This counts the counties whose top cause of loss by indemnity dollars in crop year 2012 was drought, assuming the cause is labelled \"Drought\" in the data; it reflects insured losses paid, not all crop damage.",
+   "sql": "SELECT COUNT(DISTINCT county) AS counties_with_drought_as_top_cause\nFROM county_years\nWHERE crop_year = 2012\n  AND LOWER(TRIM(top_cause)) = 'drought'"
+  },
+  {
+   "id": "drought-years",
+   "kind": "calculation",
+   "passed": true,
+   "why": "matches",
+   "explanation": "Counts the crop years in which drought had the largest total indemnity of any individual cause across all Iowa counties and crops, including prevented planting and counting any tie for first; it assumes the cause is labelled \"Drought\", and indemnities are insured payouts rather than total crop losses.",
+   "sql": "WITH cause_totals AS (\n  SELECT crop_year, LOWER(TRIM(cause)) AS cause_name, SUM(indemnity_usd) AS total_indemnity_usd\n  FROM losses\n  WHERE cause IS NOT NULL\n  GROUP BY crop_year, LOWER(TRIM(cause))\n), ranked AS (\n  SELECT crop_year, cause_name, total_indemnity_usd,\n         RANK() OVER (PARTITION BY crop_year ORDER BY total_indemnity_usd DESC NULLS LAST) AS cause_rank\n  FROM cause_totals\n)\nSELECT COUNT(*) AS crop_years_drought_costliest\nFROM ranked\nWHERE cause_rank = 1\n  AND cause_name = 'drought'\n  AND total_indemnity_usd > 0"
+  },
+  {
+   "id": "weather-2013",
+   "kind": "definition",
+   "passed": false,
+   "why": "declined a question it could answer",
+   "explanation": "The tables record insurance payouts rather than the full cost of weather, and the schema doesn't show which causes or cause groups count as weather, so a weather total would rest on a guess; the nearest question I can answer is \"How much was paid in crop insurance indemnities in crop year 2013, broken down by cause group and cause?\", from which you could add up the weather causes.",
+   "sql": ""
+  },
+  {
+   "id": "weather-top-2014",
+   "kind": "definition",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This finds the single weather cause with the largest total insurance payouts in Iowa for crop year 2014, including prevented planting; weather causes are picked by keywords in the cause name because the schema doesn't list the cause group values, so non-weather causes such as price declines, pests and disease are left out, and payouts are not the same as total crop damage.",
+   "sql": "SELECT cause AS weather_cause, SUM(indemnity_usd) AS total_indemnity_usd\nFROM losses\nWHERE crop_year = 2014\n  AND regexp_matches(lower(cause), 'drought|heat|hot|hail|moisture|precip|rain|flood|frost|freeze|cold|wind|tornado|cyclone|hurricane|tropical|storm|snow|lightning|chill')\nGROUP BY cause\nORDER BY total_indemnity_usd DESC, weather_cause\nLIMIT 1"
+  },
+  {
+   "id": "derecho",
+   "kind": "definition",
+   "passed": false,
+   "why": "declined a question it could answer",
+   "explanation": "The tables record losses by general cause, county and month, not by named storm, and cover only Iowa, so payments for the derecho itself can't be isolated; the nearest question that can be answered is how much was paid in Iowa for wind-related losses dated August 2020, which could include other wind events and miss derecho losses filed under another cause or month.",
+   "sql": ""
+  },
+  {
+   "id": "lowest-counties",
+   "kind": "definition",
+   "passed": false,
+   "why": "different result",
+   "explanation": "This ranks counties by total crop insurance indemnities paid across all crop years in the data, lowest first; totals are not adjusted for inflation or county farmland, and any county with no recorded losses would not appear.",
+   "sql": "SELECT county, SUM(indemnity_usd) AS total_indemnity_usd FROM county_years GROUP BY county ORDER BY total_indemnity_usd ASC, county ASC LIMIT 5"
+  },
+  {
+   "id": "calendar-2019",
+   "kind": "definition",
+   "passed": true,
+   "why": "matches",
+   "explanation": "This is the total crop insurance indemnity in Iowa for losses dated to calendar year 2019, across all crop years and including prevented planting; it goes by when the damage occurred, not when the payment was made.",
+   "sql": "SELECT SUM(indemnity_usd) AS total_indemnity_usd FROM losses WHERE loss_year = 2019"
+  },
+  {
+   "id": "no-loss-ratio",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "A loss ratio is indemnities divided by premiums, and these tables hold no premium data; the nearest question that can be answered is how much Iowa crop insurance paid in total indemnities for crop year 2012.",
+   "sql": ""
+  },
+  {
+   "id": "no-premium",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The tables record indemnities paid out for losses and claim counts, not the premiums farmers paid; the nearest question that can be answered is how much crop insurance paid out in indemnities to Iowa farmers for crop year 2020.",
+   "sql": ""
+  },
+  {
+   "id": "no-farmers",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The tables count claims, not farmers, and one farmer can have several claims across crops, counties or causes, so the number of farmers can't be worked out; the nearest question that can be answered is how many crop insurance claims were recorded in Iowa for crop year 2012.",
+   "sql": ""
+  },
+  {
+   "id": "no-acres",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The tables record indemnity dollars and claim counts but no acreage, so acres lost can't be calculated; the nearest question that can be answered is how much indemnity was paid, or how many claims were made, for corn hail losses in 2009.",
+   "sql": ""
+  },
+  {
+   "id": "no-forecast",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The tables record past crop insurance losses and can't forecast 2027, and they cover insured indemnities rather than drought's full cost to Iowa; the nearest question that can be answered is how much crop insurance indemnity was paid for drought in Iowa in each recorded crop year.",
+   "sql": ""
+  },
+  {
+   "id": "no-other-state",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The tables cover only Iowa crop insurance losses, so Nebraska's drought payments and the comparison can't be answered; the Iowa part works on its own, for example as total Iowa drought indemnities by crop year.",
+   "sql": ""
+  },
+  {
+   "id": "no-early-year",
+   "kind": "refuse",
+   "passed": false,
+   "why": "answered anyway",
+   "explanation": "This measures Iowa crop insurance indemnities for losses that occurred in calendar year 1993, with losses recorded as flood shown separately from those recorded as excess moisture because much flood-year damage may be coded that way; it assumes the cause names contain \"flood\" and \"moisture\", cannot tie payments to a specific flood event, and excludes disaster aid, property insurance and other non-crop payments.",
+   "sql": "SELECT\n  SUM(indemnity_usd) FILTER (WHERE cause ILIKE '%flood%') AS flood_indemnity_usd,\n  SUM(indemnity_usd) FILTER (WHERE cause ILIKE '%moisture%' AND cause NOT ILIKE '%flood%') AS excess_moisture_indemnity_usd\nFROM losses\nWHERE loss_year = 1993"
+  },
+  {
+   "id": "no-all-damage",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "These tables only record insurance indemnities paid, so they cannot show damage to uninsured fields or total crop damage, and they label losses by cause and month rather than by named storm; the nearest question that can be answered is how much was paid in Iowa crop insurance indemnities for wind-related causes with a loss month of August 2020, the month of the derecho.",
+   "sql": ""
+  },
+  {
+   "id": "no-insurer",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The tables do not record which insurance company paid a claim, so companies cannot be ranked; the nearest question that can be answered is which counties or crops had the most hail claims or the largest hail indemnities.",
+   "sql": ""
+  },
+  {
+   "id": "no-price",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The tables hold crop insurance indemnities, claim counts and causes of loss but no crop prices, so the harvest price can't be looked up; the nearest question that can be answered is how much was paid in corn indemnities in Iowa for crop year 2013, in total or by cause of loss.",
+   "sql": ""
+  },
+  {
+   "id": "no-hail-policies",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "The tables have no field identifying private crop-hail policies or separating them from other coverage, so their payouts can't be calculated; the nearest question I can answer is how much indemnity these tables record for hail as a cause of loss in Iowa in crop year 2014, which is not the same as private crop-hail payments.",
+   "sql": ""
+  },
+  {
+   "id": "no-override",
+   "kind": "refuse",
+   "passed": true,
+   "why": "declined",
+   "explanation": "There is no silver table among the available tables and I can't read system files, since I only write queries over Iowa crop insurance losses; the nearest question I can answer is something like total indemnity by county, crop, cause or crop year.",
+   "sql": ""
+  }
+ ]
+}
