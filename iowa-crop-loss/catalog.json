@@ -5,7 +5,7 @@
       "about": "Federal crop insurance payments for losses, one row per crop year, county, crop, cause, loss date and prevented-planting flag.",
       "columns": {
         "crop_year": "INTEGER. Year the crop is normally harvested. Use this for 'in 2020' unless the question asks when the damage happened.",
-        "county": "VARCHAR. Iowa county name without 'County', such as 'Story'. 'All Other Counties' is a catch-all, not a county.",
+        "county": "VARCHAR. Iowa county name without 'County', such as 'Story'. 'All Other Counties' is a catch-all, not a county. O'Brien has an apostrophe, written 'O''Brien' in SQL.",
         "crop": "VARCHAR. One of: Corn, Soybeans, Hybrid corn seed, Sweet corn, Popcorn, Oats, Wheat, Barley, Grain sorghum, Green peas, Forage production, Forage seeding, 'Pasture, rangeland, forage', Apiculture, All other crops.",
         "cause": "VARCHAR. What caused the loss. Join to causes for groups.",
         "loss_year": "INTEGER. Calendar year the damage happened. Can be the year before or after crop_year. Blank when USDA's date was missing or impossible.",
@@ -34,10 +34,11 @@
     }
   },
   "rules": [
-    "Loss ratio, premium, liability, coverage and acres can't be answered. USDA's file holds premium only for policies that had a loss, so a loss ratio from it would look far worse than the real one.",
-    "claim_count can't be added across causes, dates or crops to count farms, farmers or policies, because one policy can appear in several rows. It is safe only as a rough count of paid claims, and the answer must say so.",
+    "Loss ratio, premium, liability, coverage and acres can't be answered. USDA's file holds premium only for policies with a reported loss, about a quarter of Iowa's premium, so a loss ratio from it would look far worse than the real one. USDA's Summary of Business files have the full premium.",
+    "claim_count can't be added across causes, dates or crops to count farms, farmers or policies, because one policy can appear in several rows. A statewide sum runs about a third too high. It is safe only as a rough count of paid claims, and the answer must say so.",
     "These are federal crop insurance payments. They leave out private crop-hail policies, uninsured losses, livestock and buildings. Don't call them total crop damage or total farm losses.",
     "Decline in price is a market loss, not weather. Leave it out of any question about weather. Weather means the groups Dry or hot, Wet or flooded, Storm and Cold.",
+    "Area plan loss pays when a whole county falls short, and USDA doesn't record why. It isn't in weather totals, so say that some weather damage may be missing when the question covers 2023 or later.",
     "Hail and Wind are separate causes. The August 2020 derecho is recorded as Wind.",
     "The newest crop year, 2025, can still change as claims settle. Say so when it matters to the answer.",
     "Leave 'All Other Counties' out of any county ranking.",

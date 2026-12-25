@@ -1,0 +1,6 @@
+policies compared:       100,000 (seed 1987)
+rated records different: 0
+report lines different:  0
+run time:                COBOL 0.5 s, Python 1.8 s
+
+RESULT: byte-for-byte identical

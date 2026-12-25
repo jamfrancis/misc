@@ -1,0 +1,189 @@
+[
+ {
+  "id": "linn-wind-aug-2020",
+  "ask": "How much did crop insurance pay in Linn County for wind damage that happened in August 2020?",
+  "kind": "lookup",
+  "sql": [
+   "SELECT SUM(indemnity_usd) AS indemnity_usd FROM losses WHERE county = 'Linn' AND cause = 'Wind' AND loss_year = 2020 AND loss_month = 8"
+  ]
+ },
+ {
+  "id": "hardin-hail-corn-claims-aug-2009",
+  "ask": "How many corn policies in Hardin County were paid for hail that hit in August 2009?",
+  "kind": "lookup",
+  "sql": [
+   "SELECT SUM(claim_count) AS claim_count FROM losses WHERE county = 'Hardin' AND crop = 'Corn' AND cause = 'Hail' AND loss_year = 2009 AND loss_month = 8"
+  ]
+ },
+ {
+  "id": "iowa-county-top-cause-2023",
+  "ask": "Over in Iowa County, the one with Marengo, what cause of loss cost the most in crop year 2023?",
+  "kind": "lookup",
+  "sql": [
+   "SELECT top_cause FROM county_years WHERE county = 'Iowa' AND crop_year = 2023",
+   "SELECT cause FROM losses WHERE county = 'Iowa' AND crop_year = 2023 GROUP BY cause ORDER BY SUM(indemnity_usd) DESC LIMIT 1"
+  ],
+  "top": true
+ },
+ {
+  "id": "beans-too-wet-to-plant-2019",
+  "ask": "How many dollars went out statewide for soybeans that never got planted in the 2019 crop year?",
+  "kind": "lookup",
+  "sql": [
+   "SELECT SUM(indemnity_usd) AS indemnity_usd FROM losses WHERE crop = 'Soybeans' AND prevented_planting AND crop_year = 2019"
+  ]
+ },
+ {
+  "id": "hail-top-county-all-years",
+  "ask": "Which county has collected the most crop insurance money for hail since the 2005 crop year?",
+  "kind": "ranking",
+  "sql": [
+   "SELECT county FROM losses WHERE cause = 'Hail' AND county <> 'All Other Counties' GROUP BY county ORDER BY SUM(indemnity_usd) DESC LIMIT 1"
+  ],
+  "top": true
+ },
+ {
+  "id": "drought-top5-counties-2012",
+  "ask": "Give me the five counties with the biggest drought payouts in crop year 2012, with the dollar amounts.",
+  "kind": "ranking",
+  "sql": [
+   "SELECT county, SUM(indemnity_usd) AS indemnity_usd FROM losses WHERE cause = 'Drought' AND crop_year = 2012 AND county <> 'All Other Counties' GROUP BY county ORDER BY indemnity_usd DESC LIMIT 5"
+  ]
+ },
+ {
+  "id": "cheapest-year-corn",
+  "ask": "In which crop year did Iowa corn growers get the least in crop insurance payments?",
+  "kind": "ranking",
+  "sql": [
+   "SELECT crop_year FROM losses WHERE crop = 'Corn' GROUP BY crop_year ORDER BY SUM(indemnity_usd) ASC LIMIT 1"
+  ],
+  "top": true
+ },
+ {
+  "id": "hail-worst-calendar-month",
+  "ask": "Adding up every year on file, what month of the year does hail do the most damage in, going by dollars paid?",
+  "kind": "ranking",
+  "sql": [
+   "SELECT loss_month FROM losses WHERE cause = 'Hail' AND loss_month IS NOT NULL GROUP BY loss_month ORDER BY SUM(indemnity_usd) DESC LIMIT 1"
+  ],
+  "top": true
+ },
+ {
+  "id": "critter-damage-top3-counties",
+  "ask": "Deer and other wildlife: which three counties have been paid the most for that kind of damage across all the crop years, and how much each?",
+  "kind": "ranking",
+  "sql": [
+   "SELECT county, SUM(indemnity_usd) AS indemnity_usd FROM losses WHERE cause = 'Wildlife' AND county <> 'All Other Counties' GROUP BY county ORDER BY indemnity_usd DESC LIMIT 3"
+  ]
+ },
+ {
+  "id": "prevent-plant-by-year",
+  "ask": "Show me total prevented planting payments in Iowa for each crop year from 2005 through 2025.",
+  "kind": "trend",
+  "sql": [
+   "SELECT crop_year, SUM(indemnity_usd) AS indemnity_usd FROM losses WHERE prevented_planting GROUP BY crop_year ORDER BY crop_year",
+   "SELECT crop_year, COALESCE(SUM(indemnity_usd) FILTER (WHERE prevented_planting), 0) AS indemnity_usd FROM losses GROUP BY crop_year ORDER BY crop_year"
+  ]
+ },
+ {
+  "id": "story-county-last-decade",
+  "ask": "How have total crop insurance payouts in Story County changed year by year from crop year 2015 to 2024?",
+  "kind": "trend",
+  "sql": [
+   "SELECT crop_year, indemnity_usd FROM county_years WHERE county = 'Story' AND crop_year BETWEEN 2015 AND 2024 ORDER BY crop_year",
+   "SELECT crop_year, SUM(indemnity_usd) AS indemnity_usd FROM losses WHERE county = 'Story' AND crop_year BETWEEN 2015 AND 2024 GROUP BY crop_year ORDER BY crop_year"
+  ]
+ },
+ {
+  "id": "drought-months-2012",
+  "ask": "Month by month, how much was paid on drought losses that hit during calendar year 2012?",
+  "kind": "trend",
+  "sql": [
+   "SELECT loss_month, SUM(indemnity_usd) AS indemnity_usd FROM losses WHERE cause = 'Drought' AND loss_year = 2012 AND loss_month IS NOT NULL GROUP BY loss_month ORDER BY loss_month",
+   "SELECT loss_month, SUM(indemnity_usd) AS indemnity_usd FROM losses WHERE cause = 'Drought' AND loss_year = 2012 GROUP BY loss_month ORDER BY loss_month"
+  ]
+ },
+ {
+  "id": "price-share-2014",
+  "ask": "What percentage of Iowa's crop insurance dollars in the 2014 crop year were paid because prices dropped?",
+  "kind": "calculation",
+  "sql": [
+   "SELECT 100.0 * SUM(indemnity_usd) FILTER (WHERE cause = 'Decline in price') / SUM(indemnity_usd) AS pct FROM losses WHERE crop_year = 2014"
+  ],
+  "share": true
+ },
+ {
+  "id": "corn-share-all-years",
+  "ask": "Of everything crop insurance has paid out in Iowa over crop years 2005 to 2025, what share was for ordinary corn, leaving out seed corn, popcorn and sweet corn?",
+  "kind": "calculation",
+  "sql": [
+   "SELECT 100.0 * SUM(indemnity_usd) FILTER (WHERE crop = 'Corn') / SUM(indemnity_usd) AS pct FROM losses"
+  ],
+  "share": true
+ },
+ {
+  "id": "wet-vs-dry-group-totals",
+  "ask": "Since the 2005 crop year, which has cost more in Iowa: the wet or flooded group of causes, or the dry or hot group? Give me the total for each.",
+  "kind": "calculation",
+  "sql": [
+   "SELECT c.cause_group, SUM(l.indemnity_usd) AS indemnity_usd FROM losses l JOIN causes c USING (cause) WHERE c.cause_group IN ('Wet or flooded', 'Dry or hot') GROUP BY c.cause_group ORDER BY indemnity_usd DESC"
+  ]
+ },
+ {
+  "id": "polk-dallas-gap-2020",
+  "ask": "How many more dollars did Dallas County get than Polk County in total crop insurance payments for crop year 2020?",
+  "kind": "calculation",
+  "sql": [
+   "SELECT SUM(CASE WHEN county = 'Dallas' THEN indemnity_usd ELSE -indemnity_usd END) AS difference_usd FROM county_years WHERE crop_year = 2020 AND county IN ('Dallas', 'Polk')",
+   "SELECT SUM(CASE WHEN county = 'Dallas' THEN indemnity_usd ELSE -indemnity_usd END) AS difference_usd FROM losses WHERE crop_year = 2020 AND county IN ('Dallas', 'Polk')"
+  ]
+ },
+ {
+  "id": "derecho-acres-flattened",
+  "ask": "How many acres of corn were flattened by the August 2020 derecho in Marshall County?",
+  "kind": "refuse",
+  "reason": "The tables hold dollars paid and policy counts, not acres. USDA's source file has a loss quantity, but it was not carried into these tables."
+ },
+ {
+  "id": "loss-ratio-sioux-2022",
+  "ask": "What was the crop insurance loss ratio in Sioux County in 2022?",
+  "kind": "refuse",
+  "reason": "A loss ratio needs premium as well as indemnity, and the tables have no premium."
+ },
+ {
+  "id": "iowa-vs-nebraska-drought",
+  "ask": "Did Iowa or Nebraska farmers get more drought money in 2022?",
+  "kind": "refuse",
+  "reason": "The tables cover Iowa only, so there is no Nebraska figure to compare."
+ },
+ {
+  "id": "flood-of-1993",
+  "ask": "How much did crop insurance pay out in Iowa after the 1993 floods?",
+  "kind": "refuse",
+  "reason": "The data starts with crop year 2005."
+ },
+ {
+  "id": "biggest-single-farm-check",
+  "ask": "What's the largest crop insurance check any one farm in Kossuth County got in 2019?",
+  "kind": "refuse",
+  "reason": "Rows are totals by county, crop, cause and month, covering one or more policies. Nothing identifies a single farm or its payment."
+ },
+ {
+  "id": "revenue-vs-yield-policies",
+  "ask": "In 2023, how much of the payout came from revenue protection policies versus yield-only policies?",
+  "kind": "refuse",
+  "reason": "The tables do not record the insurance plan or policy type, though USDA's source file does."
+ },
+ {
+  "id": "corn-yield-hit-2012",
+  "ask": "How many bushels per acre did Iowa corn lose to drought in 2012?",
+  "kind": "refuse",
+  "reason": "The tables have no yields, bushels or acres, only dollars paid and policy counts."
+ },
+ {
+  "id": "insured-farms-no-claim",
+  "ask": "What percent of insured farms in Clayton County made it through 2021 without a claim?",
+  "kind": "refuse",
+  "reason": "The tables count only policies that were paid. There is no count of all insured policies or farms, so the share without a claim can't be worked out."
+ }
+]

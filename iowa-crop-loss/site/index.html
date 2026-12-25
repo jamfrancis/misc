@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iowa crop losses</title>
+<meta name="claude:search" content="Interactive map of what crop insurance paid in each Iowa county from 2005 to 2025, by cause of loss, with an assistant that turns questions into checked database queries and the scores from testing it. Also called a crop insurance dashboard or cause of loss explorer.">
+<meta name="description" content="What crop insurance paid in every Iowa county from 2005 to 2025, and an assistant tested on when to say it can't answer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="explore" aria-labelledby="title">
+    <div class="lead">
+      <h1 id="title">What crop insurance paid across Iowa</h1>
+      <p id="sentence" aria-live="polite"></p>
+      <label for="cause">Show payments for</label>
+      <select id="cause"></select>
+      <ol class="top" id="leaders" aria-label="Counties paid the most"></ol>
+    </div>
+    <div class="mapbox">
+      <svg id="map" viewBox="0 0 762 492" role="img" aria-label="Map of Iowa counties shaded by dollars paid"></svg>
+      <ul class="scale" id="scale" aria-label="Dollars paid in the county"></ul>
+    </div>
+    <div class="years">
+      <h2>Pick a crop year</h2>
+      <ul class="legend" id="legend"></ul>
+      <div class="bars" id="bars"></div>
+      <p class="note">Federal crop insurance payments in dollars of the time. Private hail policies, uninsured fields and livestock aren't included. The 2025 crop year can still change as claims settle.</p>
+      <details><summary>See the numbers as a table</summary><div class="wide" id="table"></div></details>
+    </div>
+    <div id="tip" role="status" hidden></div>
+  </section>
+
+  <section class="ask" aria-labelledby="ask">
+    <h2 id="ask">Ask it in plain English</h2>
+    <p>An assistant turns a question into a database query. It never sees the results and never writes a number, so every figure comes from the tables. These are three real replies from its tests.</p>
+    <div id="examples"></div>
+  </section>
+
+  <section class="tests" aria-labelledby="tests">
+    <h2 id="tests">The written rules made the difference</h2>
+    <p id="result"></p>
+    <div class="wide"><table id="scores"></table></div>
+    <p class="note">Each question was asked three times. An answer passes only if its rows match a query written by hand. The second set of 24 questions was written by an agent that never saw the rules. The first set and the rules had the same author, so the second is the fairer test.</p>
+  </section>
+
+  <section class="how" aria-labelledby="how">
+    <h2 id="how">How a number gets here</h2>
+    <dl id="steps"></dl>
+    <p class="note">Built with Claude Code. Data: <a href="https://www.rma.usda.gov/tools-reports/summary-of-business/cause-loss">USDA Risk Management Agency, Cause of Loss</a>. Code: <a href="https://github.com/jamfrancis/misc">github.com/jamfrancis/misc</a>, in the iowa-crop-loss folder.</p>
+  </section>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

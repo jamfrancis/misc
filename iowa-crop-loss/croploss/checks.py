@@ -1,5 +1,11 @@
 """Checks that must pass before new gold tables replace the old ones."""
 
+import json
+
+from . import ROOT
+
+COUNTY_MAP = ROOT / "site" / "iowa-counties.json"  # county name -> outline, for all 99 counties
+
 
 def run_checks(con, years):
     one = lambda sql: con.execute(sql).fetchone()[0]
@@ -12,19 +18,25 @@ def run_checks(con, years):
     check("every bronze row is in silver or quarantine", bronze == silver + held, f"{bronze:,} = {silver:,} + {held:,}")
     check("under 0.1% of rows are quarantined", held <= bronze * 0.001, f"{held:,} rows")
 
-    raw = one("SELECT sum(indemnity::DECIMAL(28, 10))::DECIMAL(18, 2) FROM bronze")
+    # TRY_CAST, because an amount that isn't a number is already counted in quarantine.
+    raw = one("SELECT coalesce(sum(TRY_CAST(indemnity AS DECIMAL(28, 10))), 0)::DECIMAL(18, 2) FROM bronze")
     kept = one("SELECT coalesce(sum(indemnity), 0) FROM silver") + one(
         "SELECT coalesce(sum(indemnity), 0) FROM quarantine")
     check("dollars match from bronze to silver", abs(raw - kept) < 1, f"${raw:,} and ${kept:,}")
     for table in ("losses", "county_years"):
-        gold = one(f"SELECT sum(indemnity_usd) FROM {table}")
-        silver_usd = one("SELECT sum(indemnity) FROM silver")
+        gold = one(f"SELECT coalesce(sum(indemnity_usd), 0) FROM {table}")
+        silver_usd = one("SELECT coalesce(sum(indemnity), 0) FROM silver")
         check(f"dollars match from silver to gold.{table}", gold == silver_usd, f"${gold:,}")
 
     found = [r[0] for r in con.execute("SELECT DISTINCT crop_year FROM silver ORDER BY 1").fetchall()]
-    check("every crop year is present", found == list(years), f"{found[0]} to {found[-1]}, {len(found)} years")
-    counties = one("SELECT count(DISTINCT county) FROM silver WHERE county <> 'All Other Counties'")
-    check("all 99 Iowa counties are present, each once", counties == 99, counties)
+    span = f"{found[0]} to {found[-1]}, " if found else ""
+    check("every crop year is present", found == list(years), f"{span}{len(found)} years")
+    counties = {r[0] for r in con.execute(
+        "SELECT DISTINCT county FROM silver WHERE county IS DISTINCT FROM 'All Other Counties'").fetchall()}
+    real = set(json.loads(COUNTY_MAP.read_text()))
+    wrong = sorted(map(str, counties ^ real))
+    check("county names are exactly Iowa's 99", counties == real,
+          f"{len(counties)} counties" + (f", missing or misspelled: {', '.join(wrong[:5])}" if wrong else ""))
 
     keys = "crop_year, county, crop, cause, loss_year, loss_month, prevented_planting"
     repeats = one(f"SELECT count(*) FROM (SELECT 1 FROM losses GROUP BY {keys} HAVING count(*) > 1)")
@@ -37,5 +49,6 @@ def run_checks(con, years):
     # A known event, as a check on meaning and not only arithmetic: the August 10, 2020 derecho.
     top = con.execute("""SELECT crop_year, loss_month FROM losses WHERE cause = 'Wind'
                          GROUP BY ALL ORDER BY sum(indemnity_usd) DESC LIMIT 1""").fetchone()
-    check("the largest wind loss is August 2020", top == (2020, 8), f"{top[0]}-{top[1]:02d}")
+    month = f"{top[0]}-{top[1] or 0:02d}" if top else "no wind losses"
+    check("the largest wind loss is August 2020", top == (2020, 8), month)
     return checks

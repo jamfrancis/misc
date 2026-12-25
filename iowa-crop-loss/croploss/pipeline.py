@@ -87,8 +87,14 @@ def download(year, refresh):
         part = path.with_suffix(".part")
         with urllib.request.urlopen(URL.format(year=year), timeout=60) as src, open(part, "wb") as out:
             shutil.copyfileobj(src, out)
-        zipfile.ZipFile(part).testzip()
-        part.rename(path)  # only a complete, readable file gets the real name
+        try:
+            with zipfile.ZipFile(part) as z:
+                damaged = z.testzip()  # returns the first damaged file's name, it doesn't raise
+        except zipfile.BadZipFile:
+            damaged = "the whole file"
+        if damaged:
+            raise SystemExit(f"The {year} download is damaged ({damaged}). Run the build again.")
+        part.replace(path)  # only a complete, readable file gets the real name
     return path
 
 
@@ -125,7 +131,9 @@ def build_silver(con):
             TRY_CAST(b.crop_year AS INTEGER) AS crop_year,
             -- RMA splits Pottawattamie into 155 (east) and 156 (west). It is one county.
             CASE trim(b.county_code) WHEN '156' THEN '155' ELSE trim(b.county_code) END AS county_code,
-            CASE WHEN trim(b.county_code) IN ('155', '156') THEN 'Pottawattamie' ELSE trim(b.county) END AS county,
+            CASE WHEN trim(b.county_code) IN ('155', '156') THEN 'Pottawattamie'
+                 WHEN trim(b.county) = 'O Brien' THEN 'O''Brien'  -- USDA drops the apostrophe
+                 ELSE trim(b.county) END AS county,
             trim(b.crop_code) AS crop_code,
             c.crop,
             trim(b.plan_code) AS plan_code,
@@ -136,7 +144,8 @@ def build_silver(con):
             k.cause_group,
             -- A few loss dates can't be right, such as a 2023 crop lost in 2003. The dollars are
             -- kept and the date is left blank, and the build report counts them.
-            abs(TRY_CAST(b.loss_year AS INTEGER) - TRY_CAST(b.crop_year AS INTEGER)) > 1 AS date_removed,
+            coalesce(abs(TRY_CAST(b.loss_year AS INTEGER) - TRY_CAST(b.crop_year AS INTEGER)) > 1, false)
+                AS date_removed,
             CASE WHEN date_removed THEN NULL ELSE TRY_CAST(b.loss_year AS INTEGER) END AS loss_year,
             CASE WHEN date_removed THEN NULL
                  ELSE nullif(TRY_CAST(b.month_code AS INTEGER), 0) END AS loss_month,
@@ -199,6 +208,16 @@ def write(con, table, path):
     con.execute(f"COPY {table} TO '{path}' (FORMAT parquet, COMPRESSION zstd)")
 
 
+def write_gold(con, tables, report):
+    """Write every file under a temporary name, then swap them in together. If a write fails,
+    the old tables are still there."""
+    for table in tables:
+        write(con, table, GOLD / f"{table}.parquet.new")
+    (GOLD / "build_report.json.new").write_text(json.dumps(report, indent=2) + "\n")
+    for name in [f"{table}.parquet" for table in tables] + ["build_report.json"]:
+        (GOLD / f"{name}.new").replace(GOLD / name)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--refresh", action="store_true", help="download every year again")
@@ -221,16 +240,15 @@ def main():
     if failed:
         raise SystemExit(f"{len(failed)} checks failed. Gold tables were not replaced.")
 
-    for table in ("losses", "causes", "county_years"):
-        write(con, table, GOLD / f"{table}.parquet")
+    tables = ("losses", "causes", "county_years")
     report = {
         "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "source": URL.format(year="YYYY"),
         "rows": {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
-                 for t in ("bronze", "silver", "quarantine", "losses", "causes", "county_years")},
+                 for t in ("bronze", "silver", "quarantine", *tables)},
         "checks": checks,
     }
-    (GOLD / "build_report.json").write_text(json.dumps(report, indent=2) + "\n")
+    write_gold(con, tables, report)
     print("Built", report["rows"])
 
 

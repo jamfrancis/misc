@@ -1,0 +1,29 @@
+mistake                                              all tests    hand-worked only
+TRUNCATE_CENTS always corrected                      19 failed           17 failed
+TRUNCATE_CENTS never corrected                        2 failed            1 failed
+CENTURY_WINDOW always corrected                       4 failed            2 failed
+CENTURY_WINDOW never corrected                        2 failed            1 failed
+AGE_BY_YEAR always corrected                          3 failed            1 failed
+AGE_BY_YEAR never corrected                           2 failed            1 failed
+UNKNOWN_TERRITORY always corrected                    4 failed            2 failed
+UNKNOWN_TERRITORY never corrected                     3 failed            2 failed
+SURCHARGE_OVERFLOW always corrected                   3 failed            1 failed
+SURCHARGE_OVERFLOW never corrected                    2 failed            1 failed
+MINIMUM_BEFORE_DISCOUNT always corrected              3 failed            1 failed
+MINIMUM_BEFORE_DISCOUNT never corrected               2 failed            1 failed
+century pivot 29                                      2 failed            1 failed
+age keeps its sign                                    1 failed              MISSED
+age band end excluded                                 6 failed            5 failed
+credit start excluded                                14 failed           13 failed
+minimum includes $225.00                              1 failed            1 failed
+surcharge truncated                                   7 failed            6 failed
+installment truncated                                 2 failed            1 failed
+month 13 accepted                                     2 failed            1 failed
+day 32 accepted                                       2 failed            1 failed
+any flag means multi                                  4 failed            3 failed
+one class rate off                                    3 failed            2 failed
+one territory factor off                              2 failed            1 failed
+report hash total not cut                             1 failed            1 failed
+
+all tests: caught 25 of 25 mistakes
+hand-worked only: caught 24 of 25 mistakes

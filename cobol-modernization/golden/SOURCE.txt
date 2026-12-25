@@ -1,0 +1,4 @@
+program: legacy/PRMRATE.cbl
+sha256: ba603dcde09da7fc98f443b0abf0608c0a589c24d551fc6b09350c67a8b93a70
+compiler: cobc (GnuCOBOL) 4.0-early-dev.0, -std=ibm
+policies: 2000, seed 1987

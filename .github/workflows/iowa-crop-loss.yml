@@ -1,0 +1,33 @@
+name: Iowa crop loss tests
+
+on:
+  push:
+    paths:
+      - "iowa-crop-loss/**"
+      - ".github/workflows/iowa-crop-loss.yml"
+  pull_request:
+    paths:
+      - "iowa-crop-loss/**"
+      - ".github/workflows/iowa-crop-loss.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: iowa-crop-loss
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: iowa-crop-loss/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests

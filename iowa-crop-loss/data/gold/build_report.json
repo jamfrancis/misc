@@ -1,5 +1,5 @@
 {
-  "built_at": "2026-12-25 06:52 UTC",
+  "built_at": "2026-12-25 06:59 UTC",
   "source": "https://www.rma.usda.gov/sites/default/files/information-tools/colsom_YYYY.zip",
   "rows": {
     "bronze": 129000,
@@ -41,9 +41,9 @@
       "found": "2005 to 2025, 21 years"
     },
     {
-      "check": "all 99 Iowa counties are present, each once",
+      "check": "county names are exactly Iowa's 99",
       "passed": true,
-      "found": "99"
+      "found": "99 counties"
     },
     {
       "check": "no repeated rows in gold.losses",

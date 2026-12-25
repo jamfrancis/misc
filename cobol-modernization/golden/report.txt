@@ -1,0 +1,23 @@
+PRMRATE   AUTO RATING CONTROL REPORT (FICTIONAL CO)
+
+CLASS       POLICIES           PREMIUM         AVERAGE
+PL               710        505,286.97         711.67
+CM               602        408,955.42         679.33
+BU               180        140,185.11         778.81
+FM               179         82,713.61         462.09
+SP               151        203,354.26       1,346.72
+AN               134         34,599.18         258.20
+
+RECORDS READ                       2,000
+POLICIES RATED                     1,956
+REJECTED - BAD CLASS                   5
+REJECTED - BAD DATE                   18
+REJECTED - NOT NUMERIC                21
+AT MINIMUM PREMIUM                    67
+WITH MULTI-POLICY DISCOUNT           646
+WITH CLAIMS SURCHARGE                427
+
+TOTAL SURCHARGES               74,016.48
+TOTAL DISCOUNTS                36,870.40
+TOTAL PREMIUM               1,375,094.55
+HASH TOTAL OF INSURED VALUE     60980048
